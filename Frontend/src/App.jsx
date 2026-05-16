@@ -2,7 +2,7 @@ import React from 'react'
 import { BrowserRouter } from 'react-router-dom'
 import './App.css'
 import Hero2 from './components/Hero2';
-import { About, Contact, Experience, Feedbacks, Hero, Navbar, Tech, Works, StarsCanvas, Education} from "./components";
+import { About, Contact, Experience, Hero, Navbar, Tech, Works, StarsCanvas, Education} from "./components";
 function App() {
   return (
     <>
@@ -16,7 +16,6 @@ function App() {
           <Experience />
           <Tech />
           <Works />
-          <Feedbacks/>
           
           <div className='relative z-0'>
             <Contact />
