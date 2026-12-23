@@ -78,6 +78,8 @@ const Hero2 = () => {
   }, []);
 
   useEffect(() => {
+    const hasFinePointer = window.matchMedia('(pointer: fine)').matches;
+
     const handleMouseMove = (e) => {
       if (!heroRef.current) return;
       const rect = heroRef.current.getBoundingClientRect();
@@ -91,10 +93,14 @@ const Hero2 = () => {
 
     const handleScroll = () => setScrolled(window.scrollY > 24);
 
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    if (hasFinePointer) {
+      window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    }
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
+      if (hasFinePointer) {
+        window.removeEventListener('mousemove', handleMouseMove);
+      }
       window.removeEventListener('scroll', handleScroll);
     };
   }, []);

@@ -249,15 +249,10 @@ const Works = () => {
         {projects.map((project, index) => (
           <motion.div
             key={project.name}
-            initial={{
-              opacity: 0,
-              x: index % 2 === 0 ? -36 : 36,
-              rotate: index % 2 === 0 ? -3 : 3,
-              scale: 0.94,
-            }}
-            whileInView={{ opacity: 1, x: 0, rotate: 0, scale: 1 }}
-            viewport={{ once: false, amount: 0.2 }}
-            transition={{ type: 'spring', stiffness: 210, damping: 22 }}
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.12 }}
+            transition={{ duration: 0.38, ease: 'easeOut', delay: index * 0.08 }}
           >
             <ProjectCard {...project} />
           </motion.div>

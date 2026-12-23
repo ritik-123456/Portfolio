@@ -146,15 +146,15 @@ const About = () => {
         ))}
       </div>
 
-      {/* Mobile: Scroll-animated 2x2 highlight cards */}
+      {/* Mobile: Smooth GPU-friendly 2x2 highlight cards */}
       <div className="sm:hidden mt-8 grid grid-cols-2 gap-3 max-w-4xl">
         {highlights.map((item, index) => (
           <motion.div
             key={item.label}
-            initial={{ opacity: 0, y: 26, scale: 0.9, rotate: index % 2 === 0 ? -4 : 4 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
-            viewport={{ once: false, amount: 0.25 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 20, delay: index * 0.06 }}
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.32, ease: 'easeOut', delay: index * 0.05 }}
             className="glossy-card border border-[#362d59] rounded-xl px-4 py-3"
             style={{ borderLeft: `3px solid ${item.color}` }}
           >
@@ -200,10 +200,10 @@ const About = () => {
             return (
               <motion.div
                 key={service.title}
-                initial={{ opacity: 0, y: 40, scale: 0.92, rotate: index % 2 === 0 ? -3.5 : 3.5 }}
-                whileInView={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
-                viewport={{ once: false, amount: 0.2 }}
-                transition={{ type: 'spring', stiffness: 200, damping: 22, delay: index * 0.08 }}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.12 }}
+                transition={{ duration: 0.35, ease: 'easeOut', delay: index * 0.06 }}
                 className="w-full rounded-2xl glossy-card border border-[#362d59] overflow-hidden"
                 style={{ borderTop: `3px solid ${accent}` }}
               >

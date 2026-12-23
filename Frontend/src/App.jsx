@@ -16,8 +16,7 @@ import {
 function App() {
   return (
     <BrowserRouter>
-      <div className="relative z-0 bg-primary">
-        <ScrollGuideAvatar />
+      <div className="relative bg-primary overflow-x-clip">
         <div className="bg-hero-pattern bg-cover bg-no-repeat bg-center">
           <Hero2 />
         </div>
@@ -31,6 +30,8 @@ function App() {
           <StarsCanvas />
         </div>
       </div>
+      {/* Render floating agent outside z-0 wrapper so it never slips behind header */}
+      <ScrollGuideAvatar />
     </BrowserRouter>
   );
 }
