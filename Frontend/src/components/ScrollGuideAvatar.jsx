@@ -2,13 +2,13 @@ import React, { useEffect, useState, useRef } from 'react';
 import { AnimatePresence, motion, useMotionValue, useSpring } from 'framer-motion';
 
 const SECTIONS = [
-  { id: 'hero', thought: "Hey! Let's scroll down!", color: '#c2ef4e' },
-  { id: 'about', thought: "You're at Overview!", color: '#38bdf8' },
-  { id: 'experience', thought: "You're at Experience!", color: '#a78bfa' },
-  { id: 'tech', thought: "You're at Skills!", color: '#fbbf24' },
-  { id: 'work', thought: "You're at Projects!", color: '#fd44b0' },
-  { id: 'education', thought: "You're at Education!", color: '#34d399' },
-  { id: 'contact', thought: "You're at Contact!", color: '#c2ef4e' },
+  { id: 'hero', thought: "Hey! Scroll down to know me", color: '#c2ef4e' },
+  { id: 'about', thought: "You're seeing my overview section", color: '#38bdf8' },
+  { id: 'experience', thought: "You're seeing my experience section", color: '#a78bfa' },
+  { id: 'tech', thought: "You're seeing my skills section", color: '#fbbf24' },
+  { id: 'work', thought: "You're seeing my projects section", color: '#fd44b0' },
+  { id: 'education', thought: "You're seeing my education section", color: '#34d399' },
+  { id: 'contact', thought: "You're seeing my contact section", color: '#c2ef4e' },
 ];
 
 const ChibiFace = ({ color }) => (
