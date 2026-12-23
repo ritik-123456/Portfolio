@@ -244,10 +244,23 @@ const Works = () => {
         })}
       </div>
 
-      {/* Mobile / Tablet: Clean Vertical Stack */}
+      {/* Mobile / Tablet: Scroll-animated cards peeling out smoothly */}
       <div className="lg:hidden mt-12 grid grid-cols-1 gap-8">
-        {projects.map((project) => (
-          <ProjectCard key={project.name} {...project} />
+        {projects.map((project, index) => (
+          <motion.div
+            key={project.name}
+            initial={{
+              opacity: 0,
+              x: index % 2 === 0 ? -36 : 36,
+              rotate: index % 2 === 0 ? -3 : 3,
+              scale: 0.94,
+            }}
+            whileInView={{ opacity: 1, x: 0, rotate: 0, scale: 1 }}
+            viewport={{ once: false, amount: 0.2 }}
+            transition={{ type: 'spring', stiffness: 210, damping: 22 }}
+          >
+            <ProjectCard {...project} />
+          </motion.div>
         ))}
       </div>
     </>
