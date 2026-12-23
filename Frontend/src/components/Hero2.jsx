@@ -1,462 +1,803 @@
-import React, { useState, useEffect } from 'react';
-// import {useNavigate} from 'react-router-dom';
-import About from './About';
-import Works from './Works';
-import Contact from './Contact';
-
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Github,
   Linkedin,
   Mail,
   Code,
+  Check,
+  Copy,
+  ArrowUpRight,
+  Menu,
+  X,
   Terminal,
-  Cpu,
-  Globe,
-  Database,
-  Layout,
-  Server,
-  Smartphone
+  Award,
+  Briefcase,
+  Trophy,
+  Activity,
 } from 'lucide-react';
+import { profile, navLinks } from '../constants';
+
+const FOCUS_MODES = [
+  {
+    id: 'fullstack',
+    label: 'Full Stack',
+    code: 'mode: "full-stack"',
+    bio: 'Building responsive React.js UIs, theming systems, and clean RESTful backends that cut manual workflows and ship reliably.',
+    metric: { label: 'Focus', value: 'React + FastAPI' },
+    stack: ['React.js', 'Tailwind CSS', 'Node.js', 'FastAPI', 'JWT Auth'],
+  },
+  {
+    id: 'ai',
+    label: 'AI & RAG',
+    code: 'mode: "ai-rag"',
+    bio: 'Designing hybrid retrieval engines combining Qdrant vector search, BM25, RRF reranking, and multimodal vision indexing.',
+    metric: { label: 'Pipeline', value: 'BM25 + Qdrant + RRF' },
+    stack: ['Qdrant', 'BM25 + RRF', 'LangChain', 'Gemini Vision', 'SSE Streaming'],
+  },
+  {
+    id: 'backend',
+    label: 'Backend',
+    code: 'mode: "distributed"',
+    bio: 'Engineering resilient async pipelines with Redis, BullMQ, multi-provider LLM fallback, PostgreSQL, and audit logging.',
+    metric: { label: 'Runtime', value: 'BullMQ + Redis' },
+    stack: ['PostgreSQL', 'Redis', 'BullMQ', 'Python', 'Vercel & Render'],
+  },
+];
+
+const CHAT_LINES = [
+  { text: "Hey! I'm Ritik 👋", mood: 'wave' },
+  { text: 'Shipping RAG & full-stack apps', mood: 'happy' },
+  { text: 'VIT CSE • 9.36 CGPA', mood: 'wink' },
+  { text: 'Ask me about BullMQ & Qdrant!', mood: 'focus' },
+  { text: 'Click tabs to inspect my stack', mood: 'happy' },
+];
+
+const TRACE_LOGS = [
+  { status: '200 OK', fn: 'qdrant.hybrid_search(bm25+rrf)', ms: '18ms', color: '#72c219' },
+  { status: 'DONE', fn: 'bullmq.review_job -> fallback.ok', ms: '41ms', color: '#c2ef4e' },
+  { status: '201', fn: 'osdag.excel_schema_map()', ms: '12ms', color: '#72c219' },
+  { status: 'LIVE', fn: 'sse.stream_tokens(ttft)', ms: '95ms', color: '#fd44b0' },
+];
 
 const Hero2 = () => {
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-  const [mounted, setMounted] = useState(false);
-  const [showLeft, setShowLeft] = useState(false);
-  const [showRight, setShowRight] = useState(false);
+  const [mouse, setMouse] = useState({ x: 0, y: 0 });
+  const [activeMode, setActiveMode] = useState(FOCUS_MODES[0]);
+  const [chatIndex, setChatIndex] = useState(0);
+  const [traceStep, setTraceStep] = useState(0);
+  const [isBooping, setIsBooping] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const heroRef = useRef(null);
 
   useEffect(() => {
-    // Mouse movement handler
+    const traceTimer = setInterval(() => {
+      setTraceStep((prev) => (prev + 1) % TRACE_LOGS.length);
+    }, 2600);
+    return () => clearInterval(traceTimer);
+  }, []);
+
+  useEffect(() => {
     const handleMouseMove = (e) => {
-      const x = (e.clientX / window.innerWidth) * 2 - 1;
-      const y = (e.clientY / window.innerHeight) * 2 - 1;
-      setMousePos({ x, y });
+      if (!heroRef.current) return;
+      const rect = heroRef.current.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const y = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+      setMouse({
+        x: Math.max(-1, Math.min(1, x)),
+        y: Math.max(-1, Math.min(1, y)),
+      });
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
+    const handleScroll = () => setScrolled(window.scrollY > 24);
 
-    // Animation Sequence
-    // 1. Start main text move-up animation
-    const timer1 = setTimeout(() => {
-      setMounted(true);
-    }, 500);
-
-    // 2. Show Left Text (after main text settles, approx 1.5s duration)
-    const timer2 = setTimeout(() => {
-      setShowLeft(true);
-    }, 2100);
-
-    // 3. Show Right Cube (after left text appears)
-    const timer3 = setTimeout(() => {
-      setShowRight(true);
-    }, 3200);
-
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
-      clearTimeout(timer1);
-      clearTimeout(timer2);
-      clearTimeout(timer3);
+      window.removeEventListener('scroll', handleScroll);
     };
   }, []);
 
-  return (
-    <div className="relative w-full h-screen overflow-hidden bg-[#050505] font-sans text-white selection:bg-green-500 selection:text-white flex items-center justify-center">
+  const handleCharacterClick = () => {
+    setChatIndex((prev) => (prev + 1) % CHAT_LINES.length);
+    setIsBooping(true);
+    setTimeout(() => setIsBooping(false), 420);
+  };
 
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(profile.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.location.href = `mailto:${profile.email}`;
+    }
+  };
+
+  const currentChat = CHAT_LINES[chatIndex];
+
+  return (
+    <section
+      ref={heroRef}
+      className="relative w-full min-h-screen overflow-hidden bg-[#07060b] text-[#f4f2ff] selection:bg-[#7553ff] selection:text-white"
+    >
       <style>{`
-        @keyframes scroll {
+        @keyframes heroFloat {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-6px); }
+        }
+        @keyframes heroBlink {
+          0%, 92%, 100% { transform: scaleY(1); }
+          95% { transform: scaleY(0.08); }
+        }
+        @keyframes heroWave {
+          0%, 100% { transform: rotate(0deg); }
+          25% { transform: rotate(-14deg); }
+          55% { transform: rotate(10deg); }
+          80% { transform: rotate(-6deg); }
+        }
+        @keyframes heroBoop {
+          0% { transform: scale(1); }
+          35% { transform: scale(0.95) rotate(-2deg); }
+          70% { transform: scale(1.04) rotate(1.5deg); }
+          100% { transform: scale(1); }
+        }
+        @keyframes heroMarquee {
           0% { transform: translateX(0); }
           100% { transform: translateX(-50%); }
         }
-        @keyframes blink {
-          0%, 96%, 100% { transform: scaleY(1); }
-          98% { transform: scaleY(0.1); }
+        .hero-float {
+          animation: heroFloat 5s ease-in-out infinite;
         }
-        @keyframes tumble {
-          0% { transform: rotateX(0) rotateY(0) rotateZ(0); }
-          100% { transform: rotateX(360deg) rotateY(720deg) rotateZ(360deg); }
-        }
-        @keyframes twinkle {
-          0%, 100% { opacity: 0.2; transform: scale(0.5); }
-          50% { opacity: 1; transform: scale(1.2); box-shadow: 0 0 4px 2px rgba(255, 255, 255, 0.4); }
-        }
-        
-        .animate-scroll {
-          animation: scroll 20s linear infinite;
-        }
-        .animate-blink {
-          animation: blink 4s infinite;
+        .hero-blink {
+          transform-box: fill-box;
           transform-origin: center;
+          animation: heroBlink 4.6s infinite;
         }
-        .text-glow {
-          text-shadow: 0 0 40px rgba(255,255,255,0.1);
+        .hero-wave {
+          transform-box: fill-box;
+          transform-origin: 80% 85%;
+          animation: heroWave 2.4s ease-in-out infinite;
         }
-        .star {
-          animation: twinkle 4s ease-in-out infinite;
+        .hero-boop {
+          animation: heroBoop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
         }
-
-        /* 3D CUBE STYLES */
-        .cube-container {
-          perspective: 1000px;
-          width: 100px;
-          height: 100px;
+        .hero-marquee {
+          animation: heroMarquee 32s linear infinite;
         }
-        .cube {
-          position: relative;
-          width: 100%;
-          height: 100%;
-          transform-style: preserve-3d;
-          animation: tumble 12s infinite linear;
-        }
-        .cube-face {
-          position: absolute;
-          width: 100px;
-          height: 100px;
-          border: 2px solid rgba(74, 222, 128, 0.6); /* Green border */
-          background: rgba(74, 222, 128, 0.05); /* Very subtle green tint */
-          box-shadow: 0 0 20px rgba(74, 222, 128, 0.2); /* Glow */
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        /* Translate Z is half of width (50px) */
-        .face-front  { transform: rotateY(0deg) translateZ(50px); }
-        .face-back   { transform: rotateY(180deg) translateZ(50px); }
-        .face-right  { transform: rotateY(90deg) translateZ(50px); }
-        .face-left   { transform: rotateY(-90deg) translateZ(50px); }
-        .face-top    { transform: rotateX(90deg) translateZ(50px); }
-        .face-bottom { transform: rotateX(-90deg) translateZ(50px); }
-        
-        .cube-icon {
-          opacity: 0.8;
-          color: #4ade80; /* emerald-400 */
+        .hero-marquee:hover {
+          animation-play-state: paused;
         }
       `}</style>
 
-      {/* --- BACKGROUND STARS --- */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        {[...Array(80)].map((_, i) => (
-          <div
-            key={i}
-            className="star absolute bg-white rounded-full"
-            style={{
-              top: `${Math.random() * 100}%`,
-              left: `${Math.random() * 100}%`,
-              width: `${Math.random() * 3 + 1}px`,
-              height: `${Math.random() * 3 + 1}px`,
-              animationDelay: `${Math.random() * 5}s`,
-              animationDuration: `${Math.random() * 3 + 2}s`
-            }}
-          />
-        ))}
-      </div>
+      {/* Sentry-inspired crisp architectural grid + subtle deep violet glow */}
+      <div className="sentry-grid-bg absolute inset-0 pointer-events-none" />
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(760px circle at 50% -10%, rgba(117, 83, 255, 0.22), transparent 62%), radial-gradient(520px circle at 84% 56%, rgba(255, 69, 168, 0.08), transparent 60%)',
+        }}
+      />
 
-      {/* --- BACKGROUND GRADIENTS --- */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-green-900/20 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-emerald-900/10 rounded-full blur-[100px] pointer-events-none" />
-
-
-      {/* --- NAVIGATION (Separate Component) --- */}
-      <Navbar />
-
-      {/* --- HERO CONTENT --- */}
-      <div className="relative w-full h-full flex flex-col justify-center items-center">
-
-        {/* LAYER 1: BIG TEXT */}
-        <div
-          className={`absolute left-1/2 -translate-x-1/2 z-0 text-center will-change-[transform,opacity] transition-all duration-[1500ms] cubic-bezier(0.2, 0.8, 0.2, 1) top-[4.5rem] md:top-20 ${mounted ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-[40vh] scale-90'
-            }`}
+      {/* --- SENTRY-STYLE FLOATING ROUNDED HEADER --- */}
+      <header className="fixed top-4 sm:top-5 left-0 right-0 z-50 px-4 sm:px-8 pointer-events-none">
+        <nav
+          className={`pointer-events-auto max-w-7xl mx-auto px-6 sm:px-8 h-[72px] rounded-2xl border flex items-center justify-between transition-all duration-300 ${
+            scrolled
+              ? 'bg-[#0c0a14]/95 backdrop-blur-xl border-[#6a5fc1]/50 shadow-2xl shadow-black/60'
+              : 'bg-[#0e0b16]/85 backdrop-blur-md border-[#362d59]'
+          }`}
         >
-          <div
-            style={{
-              transform: `translate(${mousePos.x * -15}px, ${mousePos.y * -15}px)`,
-              transition: 'transform 0.4s ease-out'
-            }}
+          <a
+            href="#"
+            className="flex items-center gap-2.5 text-white font-bold tracking-tight text-lg"
           >
-            <h1 className="text-[12vw] md:text-[11vw] font-black text-white/90 tracking-tighter text-glow whitespace-nowrap">
-              HI, I'M RITIK
-            </h1>
+            <span className="w-7 h-7 rounded-lg bg-[#7553ff] flex items-center justify-center shadow-lg shadow-violet-600/30">
+              <Terminal className="w-4 h-4 text-white" />
+            </span>
+            <span>
+              ritik<span className="text-violet-400">.dev</span>
+            </span>
+          </a>
+
+          <div className="hidden md:flex items-center gap-7">
+            {navLinks.map((link) => (
+              <a
+                key={link.id}
+                href={`#${link.id}`}
+                className="text-[13px] font-medium text-[#a19db8] hover:text-white transition-colors"
+              >
+                {link.title}
+              </a>
+            ))}
           </div>
-        </div>
 
-        {/* LAYER 2: THE AVATAR */}
-        <div
-          className="absolute top-[55%] left-1/2 -translate-x-1/2 -translate-y-[40%] z-10 w-[60vh] h-[60vh] md:w-[75vh] md:h-[75vh] pointer-events-none"
-          style={{
-            transform: `translate(calc(-50% + ${mousePos.x * 10}px), calc(-40% + ${mousePos.y * 10}px))`,
-            transition: 'transform 0.1s ease-out'
-          }}
-        >
-          <Avatar3D />
-        </div>
-
-        {/* LAYER 3: INFORMATION */}
-        <div className="absolute inset-0 z-20 max-w-[1400px] mx-auto pointer-events-none">
-          <div className="w-full h-full flex items-center justify-between px-8 md:px-16">
-
-            {/* Left Text (Animated Slide In from Left) */}
-            <div
-              className={`hidden md:block w-64 text-left pointer-events-auto mt-32 transition-all duration-1000 ease-out ${showLeft ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-20'
-                }`}
+          <div className="flex items-center gap-2.5">
+            <a
+              href={`mailto:${profile.email}`}
+              className="hidden lg:inline-flex text-[12px] mono-font text-[#a19db8] hover:text-white px-3 py-1.5 rounded-lg transition-colors"
             >
-              <p className="text-gray-400 text-sm leading-relaxed font-medium uppercase tracking-wide mb-4 border-l-2 border-green-500 pl-4">
-                Full Stack Developer passionate about crafting bold and memorable digital experiences.
-              </p>
-              <div className="flex gap-4 pl-4">
-                <SocialIcon icon={<Github size={18} />} />
-                <SocialIcon icon={<Linkedin size={18} />} />
-                <SocialIcon icon={<Mail size={18} />} />
-              </div>
+              {profile.email}
+            </a>
+            <a
+              href="#contact"
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7553ff] hover:bg-[#8b6bff] text-white text-[13px] font-semibold transition-colors shadow-lg shadow-violet-700/25"
+            >
+              Get in Touch
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label="Toggle navigation menu"
+              className="md:hidden p-2 rounded-lg bg-white/5 border border-white/10 text-gray-200 hover:text-white"
+            >
+              {menuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+          </div>
+        </nav>
+
+        {menuOpen && (
+          <div className="pointer-events-auto md:hidden max-w-7xl mx-auto mt-2 rounded-2xl border border-[#362d59] bg-[#0e0b16]/98 backdrop-blur-xl px-5 py-4 flex flex-col gap-1.5 shadow-2xl shadow-black/60">
+            {navLinks.map((link) => (
+              <a
+                key={link.id}
+                href={`#${link.id}`}
+                onClick={() => setMenuOpen(false)}
+                className="px-3 py-2 rounded-lg text-sm font-medium text-gray-200 hover:bg-violet-500/15 hover:text-violet-300 transition-colors"
+              >
+                {link.title}
+              </a>
+            ))}
+          </div>
+        )}
+      </header>
+
+      {/* --- MAIN HERO CONTENT --- */}
+      <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 pt-32 sm:pt-36 pb-24 min-h-screen flex flex-col justify-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+          {/* LEFT COLUMN */}
+          <div className="lg:col-span-7 flex flex-col items-start">
+            <h1 className="text-[2.6rem] sm:text-[3.8rem] lg:text-[4.25rem] font-bold tracking-[-0.035em] leading-[1.04] text-white">
+              Ship clean code.{' '}
+              <span className="block text-[#c2ef4e]">
+                Build AI that works.
+              </span>
+            </h1>
+
+            <p className="mt-5 text-[16px] sm:text-[18px] text-[#a19db8] max-w-xl leading-relaxed">
+              I&apos;m <span className="text-white font-semibold">Ritik Kumar</span> — a Full
+              Stack &amp; AI/RAG developer crafting fast React interfaces, hybrid retrieval
+              pipelines, and distributed backends.
+            </p>
+
+            {/* Primary CTAs */}
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <a
+                href="#work"
+                className="sentry-btn-lime inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-bold"
+              >
+                Explore Projects
+                <ArrowUpRight className="w-4 h-4" />
+              </a>
+
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#130f1e] border border-[#362d59] hover:border-[#6a5fc1] text-sm font-medium text-[#ececf1] transition-colors"
+              >
+                {copied ? (
+                  <>
+                    <Check className="w-4 h-4 text-[#c2ef4e]" />
+                    Copied Email
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4 text-[#fd44b0]" />
+                    {profile.email}
+                  </>
+                )}
+              </button>
             </div>
 
-            {/* Right Side (Tumbling Cube - Animated Slide In from Right) */}
-            <div
-              className={`hidden md:flex pointer-events-auto mt-32 w-64 justify-center transition-all duration-1000 ease-out ${showRight ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-20'
-                }`}
-            >
-              <div className="cube-container hover:scale-110 transition-transform duration-500 cursor-pointer">
-                <div className="cube">
-                  <div className="cube-face face-front"><Code className="cube-icon" size={40} /></div>
-                  <div className="cube-face face-back"><Terminal className="cube-icon" size={40} /></div>
-                  <div className="cube-face face-right"><Database className="cube-icon" size={40} /></div>
-                  <div className="cube-face face-left"><Cpu className="cube-icon" size={40} /></div>
-                  <div className="cube-face face-top"><Globe className="cube-icon" size={40} /></div>
-                  <div className="cube-face face-bottom"><Server className="cube-icon" size={40} /></div>
+            {/* Clean Mode Inspector Panel */}
+            <div className="mt-9 w-full max-w-lg rounded-xl glossy-card border border-[#362d59] overflow-hidden">
+              <div className="flex items-center gap-2 px-4 py-3 border-b border-[#362d59]">
+                {FOCUS_MODES.map((mode) => {
+                  const active = activeMode.id === mode.id;
+                  return (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => setActiveMode(mode)}
+                      className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-semibold transition-colors ${
+                        active
+                          ? 'bg-[#c2ef4e] text-[#09070d]'
+                          : 'text-[#a19db8] hover:text-white hover:bg-white/[0.05]'
+                      }`}
+                    >
+                      {mode.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="p-5">
+                <p className="text-[14px] text-[#d6d2ee] leading-relaxed">
+                  {activeMode.bio}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {activeMode.stack.map((item) => (
+                    <span
+                      key={item}
+                      className="mono-font text-[11px] text-[#cfcfdb] bg-[#09070d] border border-[#362d59] px-2.5 py-1 rounded-md"
+                    >
+                      {item}
+                    </span>
+                  ))}
                 </div>
               </div>
             </div>
 
+            {/* Socials */}
+            <div className="mt-6 flex items-center gap-3">
+              <SocialLink href={profile.links.github} label="GitHub" icon={<Github size={16} />} />
+              <SocialLink href={profile.links.linkedin} label="LinkedIn" icon={<Linkedin size={16} />} />
+              <SocialLink href={profile.links.leetcode} label="LeetCode" icon={<Code size={16} />} />
+              <SocialLink href={`mailto:${profile.email}`} label="Email" icon={<Mail size={16} />} />
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: SENTRY-STYLED INTERACTIVE CHARACTER CONSOLE */}
+          <div className="lg:col-span-5 flex flex-col items-center">
+            <div
+              onClick={handleCharacterClick}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') handleCharacterClick();
+              }}
+              aria-label="Click Ritik's cartoon character to interact"
+              className="w-full max-w-[390px] rounded-2xl bg-[#0c0a14] border border-violet-400/25 shadow-[0_0_0_1px_rgba(117,83,255,0.12),0_32px_90px_-24px_rgba(117,83,255,0.35)] overflow-hidden cursor-pointer select-none transition-transform duration-300"
+              style={{
+                transform: `perspective(1000px) rotateY(${mouse.x * 5}deg) rotateX(${mouse.y * -4}deg)`,
+              }}
+            >
+              {/* Window Title Bar */}
+              <div className="flex items-center justify-between px-4 py-3 bg-[#120f1f] border-b border-white/[0.07]">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#ff45a8]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#fbbf24]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#34d399]" />
+                  <span className="ml-2 mono-font text-[11px] text-[#9e9ab5]">
+                    ritik.avatar.tsx
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 mono-font text-[10px] text-emerald-300 bg-emerald-500/10 border border-emerald-400/25 px-2 py-0.5 rounded-full">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  LIVE
+                </span>
+              </div>
+
+              {/* Character Stage */}
+              <div className="relative px-4 pt-5 pb-2 flex flex-col items-center sentry-grid-bg">
+                <div
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background:
+                      'radial-gradient(280px circle at 50% 60%, rgba(117, 83, 255, 0.24), transparent 70%)',
+                  }}
+                />
+
+                {/* Speech Bubble */}
+                <div className="relative z-10 mb-1 px-3.5 py-2 rounded-xl bg-[#f4f2ff] text-[#0b0914] text-[13px] font-semibold shadow-lg">
+                  {currentChat.text}
+                  <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-[#f4f2ff] rotate-45 rounded-[2px]" />
+                </div>
+
+                {/* Cartoon Character */}
+                <div
+                  className={`relative z-10 w-[250px] sm:w-[270px] h-[270px] sm:h-[290px] hero-float ${
+                    isBooping ? 'hero-boop' : ''
+                  }`}
+                >
+                  <RitikCartoonCharacter
+                    lookX={mouse.x}
+                    lookY={mouse.y}
+                    mood={currentChat.mood}
+                  />
+                </div>
+              </div>
+
+              {/* Live Sentry-style Execution Trace Bar */}
+              <div className="border-t border-[#362d59] bg-[#09070d] px-3.5 py-2 overflow-hidden">
+                <div
+                  key={traceStep}
+                  className="sentry-trace-line flex items-center justify-between gap-2 mono-font text-[10.5px]"
+                >
+                  <span className="truncate flex items-center gap-2">
+                    <span
+                      className="font-semibold px-1.5 py-0.5 rounded bg-white/[0.06]"
+                      style={{ color: TRACE_LOGS[traceStep].color }}
+                    >
+                      {TRACE_LOGS[traceStep].status}
+                    </span>
+                    <span className="text-[#cfcfdb] truncate">{TRACE_LOGS[traceStep].fn}</span>
+                  </span>
+                  <span className="text-[#8a86a4] shrink-0">{TRACE_LOGS[traceStep].ms}</span>
+                </div>
+              </div>
+
+              {/* Bottom Telemetry Strip */}
+              <div className="grid grid-cols-3 divide-x divide-[#362d59] border-t border-[#362d59] bg-[#130f1e] text-center">
+                <MiniStat icon={<Briefcase className="w-3.5 h-3.5 text-violet-400" />} label="Role" value="Osdag Intern" />
+                <MiniStat icon={<Award className="w-3.5 h-3.5 text-amber-400" />} label="Cert" value="OCI Arch." />
+                <MiniStat icon={<Trophy className="w-3.5 h-3.5 text-pink-400" />} label="Award" value="IITM 2nd" />
+              </div>
+            </div>
+
+            <p className="mt-3 mono-font text-[11px] text-[#8f8aa8]">
+              click character to cycle expressions &bull; move mouse to look
+            </p>
           </div>
         </div>
-
-        {/* LAYER 4: MARQUEE */}
-        <div className="absolute bottom-12 left-0 w-full overflow-hidden border-y border-white/10 bg-black/50 backdrop-blur-sm z-30 py-4">
-          <div className="flex w-[200%] animate-scroll hover:pause">
-            <MarqueeGroup />
-            <MarqueeGroup />
-          </div>
-        </div>
-
       </div>
-    </div>
+
+      {/* --- BOTTOM HAIRLINE STACK MARQUEE --- */}
+      <div className="absolute bottom-0 left-0 right-0 z-20 border-t border-violet-400/15 bg-[#07060b]/90 backdrop-blur-md py-3.5 overflow-hidden">
+        <a href="#tech" className="block" aria-label="Jump to Skills section">
+          <div className="flex w-[200%] hero-marquee">
+            <StackStrip />
+            <StackStrip />
+          </div>
+        </a>
+      </div>
+    </section>
   );
 };
 
-// --- NAVBAR COMPONENT ---
-const Navbar = () => (
-  <nav className="fixed top-0 left-0 right-0 z-50 flex justify-between items-center px-8 py-6 max-w-7xl mx-auto backdrop-blur-sm bg-black/10">
-    <div className="text-xl font-bold tracking-tighter">RITIK.DEV</div>
-    <div className="hidden md:flex gap-8 text-sm font-medium text-gray-400">
-      <a href="#about" className="hover:text-white transition-colors">ABOUT</a>
-      <a href="#experience" className="hover:text-white transition-colors">SKILLS</a>
-      <a href="#work" className="hover:text-white transition-colors">PROJECTS</a>
-      <a href="#contact" className="hover:text-white transition-colors">CONTACT</a>
+const MiniStat = ({ icon, label, value }) => (
+  <div className="py-2.5 px-2 flex flex-col items-center gap-0.5">
+    <div className="flex items-center gap-1 mono-font text-[10px] uppercase tracking-wider text-[#8f8aa8]">
+      {icon}
+      <span>{label}</span>
     </div>
-    <button className="hidden md:block px-5 py-2 border border-white/20 rounded-full text-sm hover:bg-white hover:text-black transition-all">
-      Let's Talk
-    </button>
-  </nav>
+    <span className="text-[11.5px] font-semibold text-white whitespace-nowrap">{value}</span>
+  </div>
 );
 
-// --- SUB-COMPONENTS ---
-
-const SocialIcon = ({ icon }) => (
-  <a href="#" className="text-gray-400 hover:text-white transition-colors">
+const SocialLink = ({ href, label, icon }) => (
+  <a
+    href={href}
+    target={href.startsWith('http') ? '_blank' : undefined}
+    rel={href.startsWith('http') ? 'noreferrer' : undefined}
+    aria-label={label}
+    title={label}
+    className="w-9 h-9 rounded-lg bg-[#110f1b] border border-white/[0.09] flex items-center justify-center text-[#a19db8] hover:text-white hover:border-violet-400/45 transition-colors"
+  >
     {icon}
   </a>
 );
 
-const MarqueeGroup = () => (
-  <div className="flex justify-around items-center w-full min-w-full gap-16 px-8 opacity-50 grayscale hover:grayscale-0 hover:opacity-100 transition-all duration-300">
-    <LogoItem icon={<Code />} text="React" />
-    <LogoItem icon={<Terminal />} text="Node.js" />
-    <LogoItem icon={<Database />} text="PostgreSQL" />
-    <LogoItem icon={<Layout />} text="Tailwind" />
-    <LogoItem icon={<Server />} text="Firebase" />
-    <LogoItem icon={<Cpu />} text="Python" />
-    <LogoItem icon={<Globe />} text="Next.js" />
-    <LogoItem icon={<Smartphone />} text="React Native" />
-  </div>
-);
+const StackStrip = () => {
+  const items = [
+    'React.js',
+    'FastAPI',
+    'Node.js',
+    'Qdrant',
+    'BM25 + RRF',
+    'PostgreSQL',
+    'Redis',
+    'BullMQ',
+    'LangChain',
+    'Python',
+    'Java',
+    'Tailwind CSS',
+    'Vercel & Render',
+  ];
+  return (
+    <div className="flex items-center justify-around min-w-full gap-10 px-6">
+      {items.map((tech) => (
+        <span
+          key={tech}
+          className="mono-font text-[12px] text-[#8f8aa8] hover:text-violet-300 transition-colors whitespace-nowrap flex items-center gap-2.5"
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-[#7553ff]" />
+          {tech}
+        </span>
+      ))}
+    </div>
+  );
+};
 
-const LogoItem = ({ icon, text }) => (
-  <div className="flex items-center gap-2 text-white font-bold text-xl whitespace-nowrap">
-    {icon}
-    <span>{text}</span>
-  </div>
-);
+/* --- NEW STYLIZED EDITORIAL DEVELOPER AVATAR (Headphones Around Neck, Varsity Tech Jacket, Solid Sentry Colors) --- */
+const RitikCartoonCharacter = ({ lookX = 0, lookY = 0, mood = 'wave' }) => {
+  const px = lookX * 4;
+  const py = lookY * 3;
 
-// --- CHARACTER AVATAR (Green Hoodie Boy - Exact Recreation) ---
-const Avatar3D = () => (
-  <svg viewBox="0 0 400 450" className="w-full h-full drop-shadow-2xl filter saturate-110">
-    <defs>
-      {/* --- SKIN TONES --- */}
-      <linearGradient id="skinBase" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#fff0e6" />
-        <stop offset="50%" stopColor="#f8d5c2" />
-        <stop offset="100%" stopColor="#e8bca5" />
-      </linearGradient>
-      <linearGradient id="skinShadow" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="#e8bca5" stopOpacity="0" />
-        <stop offset="100%" stopColor="#d69e85" stopOpacity="0.8" />
-      </linearGradient>
+  const isWinking = mood === 'wink';
+  const isFocused = mood === 'focus';
 
-      {/* --- HAIR --- */}
-      <linearGradient id="hairBase" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#5d4037" />
-        <stop offset="50%" stopColor="#3e2723" />
-        <stop offset="100%" stopColor="#281815" />
-      </linearGradient>
-      <linearGradient id="hairHighlight" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="#8d6e63" stopOpacity="0.8" />
-        <stop offset="100%" stopColor="#8d6e63" stopOpacity="0" />
-      </linearGradient>
+  return (
+    <svg
+      viewBox="0 0 320 320"
+      className="w-full h-full drop-shadow-[0_22px_34px_rgba(0,0,0,0.65)]"
+      fill="none"
+    >
+      <defs>
+        <clipPath id="v2BadgeClip">
+          <circle cx="160" cy="160" r="138" />
+        </clipPath>
+      </defs>
 
-      {/* --- HOODIE --- */}
-      <linearGradient id="hoodieBase" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#66bb6a" />
-        <stop offset="100%" stopColor="#2e7d32" />
-      </linearGradient>
-      <linearGradient id="hoodieShadow" x1="50%" y1="0%" x2="50%" y2="100%">
-        <stop offset="0%" stopColor="#1b5e20" stopOpacity="0" />
-        <stop offset="100%" stopColor="#003300" stopOpacity="0.5" />
-      </linearGradient>
+      {/* Outer crisp sticker ring (flat solid colors, zero gradients) */}
+      <circle cx="160" cy="160" r="142" fill="#0e0b16" stroke="#c2ef4e" strokeWidth="4" />
+      {/* Subtle geometric backdrop shapes inside badge */}
+      <g clipPath="url(#v2BadgeClip)">
+        <rect x="18" y="18" width="284" height="284" fill="#161224" />
+        <circle cx="242" cy="84" r="64" fill="#7553ff" opacity="0.22" />
+        <circle cx="72" cy="238" r="52" fill="#fd44b0" opacity="0.18" />
+        {/* Crisp architectural diagonal line accent */}
+        <path d="M20 218 L300 94" stroke="#362d59" strokeWidth="2" />
+        <path d="M20 232 L300 108" stroke="#362d59" strokeWidth="1.2" opacity="0.6" />
 
-      {/* --- EYES --- */}
-      <radialGradient id="irisGrad" cx="50%" cy="50%" r="50%">
-        <stop offset="40%" stopColor="#00c853" />
-        <stop offset="90%" stopColor="#005005" />
-      </radialGradient>
+        {/* --- SHOULDERS & TECH JACKET (No gradients, clean cel-shaded flat blocks) --- */}
+        <path
+          d="M52 320 C58 242, 98 220, 160 220 C222 220, 262 242, 268 320 Z"
+          fill="#241f36"
+          stroke="#09070d"
+          strokeWidth="4"
+        />
+        {/* Jacket sleeves (contrast solid charcoal) */}
+        <path
+          d="M52 320 C58 258, 80 234, 108 226 L112 320 Z"
+          fill="#1b1629"
+          stroke="#09070d"
+          strokeWidth="3.5"
+        />
+        <path
+          d="M268 320 C262 258, 240 234, 212 226 L208 320 Z"
+          fill="#1b1629"
+          stroke="#09070d"
+          strokeWidth="3.5"
+        />
+        {/* Electric Lime Varsity Shoulder Stripes */}
+        <path d="M100 230 L76 312" stroke="#c2ef4e" strokeWidth="5" strokeLinecap="round" />
+        <path d="M220 230 L244 312" stroke="#c2ef4e" strokeWidth="5" strokeLinecap="round" />
 
-      {/* --- HEADPHONES --- */}
-      <linearGradient id="headphoneWhite" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#ffffff" />
-        <stop offset="100%" stopColor="#e0e0e0" />
-      </linearGradient>
-      <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-        <feGaussianBlur stdDeviation="3" result="blur" />
-        <feComposite in="SourceGraphic" in2="blur" operator="over" />
-      </filter>
-    </defs>
+        {/* Inner Crewneck Tee */}
+        <path
+          d="M126 222 Q160 248 194 222 L198 320 L122 320 Z"
+          fill="#f4f2ff"
+          stroke="#09070d"
+          strokeWidth="3"
+        />
+        {/* Subtle graphic tee bar */}
+        <rect x="142" y="274" width="36" height="8" rx="4" fill="#fd44b0" />
+        <rect x="148" y="288" width="24" height="6" rx="3" fill="#7553ff" />
 
-    {/* Drop Shadow */}
-    <ellipse cx="200" cy="430" rx="140" ry="25" fill="#000" opacity="0.3" filter="blur(20px)" />
+        {/* Jacket Zipper & Hot Pink Pin Badge */}
+        <circle cx="204" cy="256" r="10" fill="#fd44b0" stroke="#09070d" strokeWidth="2.5" />
+        <path d="M200 256 L203 259 L208 253" stroke="#09070d" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
 
-    {/* --- HOODIE BODY --- */}
-    <g transform="translate(0, 40)">
-      {/* Main Body Shape */}
-      <path d="M70,360 C60,300 100,260 130,250 L270,250 C300,260 340,300 330,360 L340,410 L60,410 Z" fill="url(#hoodieBase)" />
-      {/* Folds/Shadows */}
-      <path d="M130,250 Q70,300 75,380" fill="none" stroke="#1b5e20" strokeWidth="2" opacity="0.1" />
-      <path d="M270,250 Q330,300 325,380" fill="none" stroke="#1b5e20" strokeWidth="2" opacity="0.1" />
+        {/* --- NECK --- */}
+        <rect x="139" y="182" width="42" height="44" rx="14" fill="#d99e70" stroke="#09070d" strokeWidth="3.5" />
+        {/* Crisp cel-shadow under jaw */}
+        <path d="M139 194 Q160 212 181 194 L181 182 L139 182 Z" fill="#b87c50" />
 
-      {/* Hood Inner Back (Darkest part behind neck) */}
-      <path d="M125,255 Q200,285 275,255" fill="#1b5e20" />
+        {/* --- SLEEK HEADPHONES RESTING AROUND NECK --- */}
+        <g>
+          {/* Neck band */}
+          <path
+            d="M114 218 Q160 246 206 218"
+            stroke="#09070d"
+            strokeWidth="12"
+            strokeLinecap="round"
+          />
+          <path
+            d="M114 218 Q160 246 206 218"
+            stroke="#f4f2ff"
+            strokeWidth="6.5"
+            strokeLinecap="round"
+          />
+          {/* Left resting cup */}
+          <rect
+            x="104"
+            y="206"
+            width="28"
+            height="36"
+            rx="11"
+            fill="#f4f2ff"
+            stroke="#09070d"
+            strokeWidth="3.2"
+            transform="rotate(-24 118 224)"
+          />
+          <rect
+            x="118"
+            y="212"
+            width="8"
+            height="24"
+            rx="4"
+            fill="#c2ef4e"
+            transform="rotate(-24 122 224)"
+          />
+          {/* Right resting cup */}
+          <rect
+            x="188"
+            y="206"
+            width="28"
+            height="36"
+            rx="11"
+            fill="#f4f2ff"
+            stroke="#09070d"
+            strokeWidth="3.2"
+            transform="rotate(24 202 224)"
+          />
+          <rect
+            x="194"
+            y="212"
+            width="8"
+            height="24"
+            rx="4"
+            fill="#c2ef4e"
+            transform="rotate(24 198 224)"
+          />
+        </g>
 
-      {/* Strings with tips */}
-      <path d="M155,280 Q150,320 152,350" stroke="#a5d6a7" strokeWidth="5" strokeLinecap="round" fill="none" />
-      <circle cx="152" cy="355" r="5" fill="#e8f5e9" />
-      <path d="M245,280 Q250,320 248,350" stroke="#a5d6a7" strokeWidth="5" strokeLinecap="round" fill="none" />
-      <circle cx="248" cy="355" r="5" fill="#e8f5e9" />
+        {/* --- BACK HAIR SILHOUETTE --- */}
+        <path
+          d="M92 138 C86 78, 128 46, 166 46 C206 46, 236 74, 232 134 L218 164 L104 164 Z"
+          fill="#171314"
+          stroke="#09070d"
+          strokeWidth="3.2"
+        />
 
-      {/* Neck Opening Rim */}
-      <path d="M115,255 C115,255 200,295 285,255" stroke="#4caf50" strokeWidth="4" fill="none" opacity="0.8" />
-    </g>
+        {/* --- EARS --- */}
+        <circle cx="99" cy="138" r="14" fill="#e6ae80" stroke="#09070d" strokeWidth="3.2" />
+        <path d="M97 132 Q93 138 99 144" stroke="#b5794d" strokeWidth="2.4" strokeLinecap="round" />
+        <circle cx="221" cy="138" r="14" fill="#d99e70" stroke="#09070d" strokeWidth="3.2" />
 
-    {/* --- HEAD GROUP --- */}
-    <g transform="translate(0, 10)">
-      {/* Neck Shadow */}
-      <path d="M160,250 L240,250 L240,280 Q200,300 160,280 Z" fill="#d69e85" />
+        {/* --- HEAD (Modern angular-rounded editorial jawline) --- */}
+        <path
+          d="M104 126 C104 72, 216 72, 216 126 L213 152 C210 182, 188 198, 160 198 C132 198, 110 182, 107 152 Z"
+          fill="#ebb78a"
+          stroke="#09070d"
+          strokeWidth="3.5"
+        />
+        {/* Crisp flat side-shadow cel shape on right cheek */}
+        <path
+          d="M188 86 C206 96, 215 112, 215 128 L212 152 C209 178, 192 194, 168 197 C184 188, 196 172, 198 148 L199 114 Z"
+          fill="#d99e70"
+          opacity="0.55"
+        />
 
-      {/* Face Shape */}
-      <path d="M115,140 L285,140 C295,190 290,230 270,270 C250,310 200,320 130,270 C110,230 105,190 115,140 Z" fill="url(#skinBase)" />
-      <path d="M115,140 L285,140 C295,190 290,230 270,270 C250,310 200,320 130,270 C110,230 105,190 115,140 Z" fill="url(#skinShadow)" />
+        {/* --- SUBTLE STYLIZED EYEBROWS --- */}
+        <path
+          d={isFocused ? 'M122 117 L148 119' : 'M120 118 Q134 109 149 116'}
+          stroke="#171314"
+          strokeWidth="5.2"
+          strokeLinecap="round"
+        />
+        <path
+          d={isFocused ? 'M172 119 L198 117' : 'M171 116 Q186 109 200 118'}
+          stroke="#171314"
+          strokeWidth="5.2"
+          strokeLinecap="round"
+        />
 
-      {/* Ears */}
-      <path d="M95,210 Q90,230 100,250 L120,240 L120,220 Z" fill="url(#skinBase)" />
-      <path d="M305,210 Q310,230 300,250 L280,240 L280,220 Z" fill="url(#skinBase)" />
+        {/* --- EYES (Clean editorial almond shape + cursor tracking) --- */}
+        <g className={isWinking ? '' : 'hero-blink'}>
+          {/* Left Eye */}
+          <rect
+            x="124"
+            y="128"
+            width="23"
+            height="20"
+            rx="10"
+            fill="#ffffff"
+            stroke="#09070d"
+            strokeWidth="2.8"
+          />
+          <circle cx={136 + px} cy={138 + py} r="5.6" fill="#171314" />
+          <circle cx={133.5 + px * 0.7} cy={135.5 + py * 0.7} r="2" fill="#ffffff" />
 
-      {/* Cheeks */}
-      <ellipse cx="140" cy="245" rx="25" ry="15" fill="#ff8a65" opacity="0.2" filter="blur(4px)" />
-      <ellipse cx="260" cy="245" rx="25" ry="15" fill="#ff8a65" opacity="0.2" filter="blur(4px)" />
+          {/* Right Eye */}
+          {isWinking ? (
+            <path
+              d="M173 139 Q185 128 197 139"
+              stroke="#09070d"
+              strokeWidth="4.2"
+              strokeLinecap="round"
+            />
+          ) : (
+            <>
+              <rect
+                x="173"
+                y="128"
+                width="23"
+                height="20"
+                rx="10"
+                fill="#ffffff"
+                stroke="#09070d"
+                strokeWidth="2.8"
+              />
+              <circle cx={185 + px} cy={138 + py} r="5.6" fill="#171314" />
+              <circle cx={182.5 + px * 0.7} cy={135.5 + py * 0.7} r="2" fill="#ffffff" />
+            </>
+          )}
+        </g>
 
-      {/* Nose */}
-      <path d="M195,245 Q200,250 205,245" stroke="#c0917e" strokeWidth="3" strokeLinecap="round" fill="none" opacity="0.7" />
+        {/* Sleek Rectangular Developer Shades on Focus Mood */}
+        {isFocused && (
+          <g>
+            <rect x="116" y="123" width="38" height="28" rx="6" fill="#09070d" fillOpacity="0.82" stroke="#c2ef4e" strokeWidth="2.6" />
+            <rect x="166" y="123" width="38" height="28" rx="6" fill="#09070d" fillOpacity="0.82" stroke="#c2ef4e" strokeWidth="2.6" />
+            <path d="M154 136 L166 136" stroke="#c2ef4e" strokeWidth="3" />
+            <path d="M123 144 L134 130" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" opacity="0.4" />
+            <path d="M173 144 L184 130" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" opacity="0.4" />
+          </g>
+        )}
 
-      {/* Mouth - Confident Smile */}
-      <path d="M185,270 Q200,280 215,270" stroke="#8d6e63" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+        {/* --- NOSE --- */}
+        <path
+          d="M159 144 L165 156 L156 159"
+          stroke="#b07246"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
 
-      {/* Eyes Container */}
-      <g className="animate-blink" transform-origin="200 200">
-        {/* Eye Whites */}
-        <ellipse cx="155" cy="205" rx="28" ry="26" fill="white" />
-        <ellipse cx="245" cy="205" rx="28" ry="26" fill="white" />
+        {/* --- CONFIDENT SMIRK / SMILE --- */}
+        {mood === 'wave' || mood === 'wink' ? (
+          <path
+            d="M144 174 Q162 184 182 170"
+            stroke="#09070d"
+            strokeWidth="3.6"
+            strokeLinecap="round"
+          />
+        ) : (
+          <path
+            d="M146 173 Q160 183 176 172"
+            stroke="#09070d"
+            strokeWidth="3.6"
+            strokeLinecap="round"
+          />
+        )}
+        {/* Minimalist cheek blush dots */}
+        <circle cx="122" cy="158" r="5" fill="#fd44b0" opacity="0.28" />
+        <circle cx="198" cy="158" r="5" fill="#fd44b0" opacity="0.28" />
 
-        {/* Irises */}
-        <circle cx="155" cy="205" r="21" fill="url(#irisGrad)" />
-        <circle cx="245" cy="205" r="21" fill="url(#irisGrad)" />
-
-        {/* Pupils */}
-        <circle cx="155" cy="205" r="11" fill="#0d1f11" />
-        <circle cx="245" cy="205" r="11" fill="#0d1f11" />
-
-        {/* Highlights (The shine that makes it cute) */}
-        <ellipse cx="148" cy="195" rx="8" ry="6" fill="white" opacity="0.9" transform="rotate(-30 148 195)" />
-        <circle cx="160" cy="214" r="3" fill="white" opacity="0.6" />
-
-        <ellipse cx="238" cy="195" rx="8" ry="6" fill="white" opacity="0.9" transform="rotate(-30 238 195)" />
-        <circle cx="250" cy="214" r="3" fill="white" opacity="0.6" />
-
-        {/* Eyeliner/Lashes */}
-        <path d="M125,195 Q155,170 185,195" stroke="#3e2723" strokeWidth="4" fill="none" strokeLinecap="round" />
-        <path d="M215,195 Q245,170 275,195" stroke="#3e2723" strokeWidth="4" fill="none" strokeLinecap="round" />
+        {/* --- BOLD STYLIZED SWEPT HAIR --- */}
+        <path
+          d="M96 126 C92 78, 128 48, 174 52 C214 56, 232 82, 224 124 L212 106 L194 94 L166 102 L144 86 L124 106 L108 102 Z"
+          fill="#221c1e"
+          stroke="#09070d"
+          strokeWidth="3.4"
+          strokeLinejoin="round"
+        />
+        {/* Crisp stylized hair highlight block */}
+        <path
+          d="M126 70 Q156 56 190 66"
+          stroke="#4c4347"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+        <path
+          d="M144 84 L162 72"
+          stroke="#c2ef4e"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          opacity="0.35"
+        />
       </g>
 
-      {/* Eyebrows */}
-      <path d="M130,175 Q155,165 180,175" stroke="#4e342e" strokeWidth="5" strokeLinecap="round" fill="none" />
-      <path d="M220,175 Q245,165 270,175" stroke="#4e342e" strokeWidth="5" strokeLinecap="round" fill="none" />
-    </g>
-
-    {/* --- DETAILED HAIR --- */}
-    <g transform="translate(0, 0)">
-      {/* Background Hair Volume */}
-      <path d="M80,150 C70,50 330,50 320,150 L310,230 L290,200 L110,200 L90,230 Z" fill="#281815" />
-
-      {/* Main Top Hair */}
-      <path d="M85,150 C75,40 325,40 315,150" fill="url(#hairBase)" />
-
-      {/* Glossy Highlights Removed */}
-
-      {/* Bangs - Layer 1 (Base) */}
-      <path d="M90,140 Q100,200 130,180 Q160,220 200,160 Q240,220 270,180 Q300,200 310,140" fill="url(#hairBase)" />
-
-      {/* Bangs - Layer 2 (Detail Strands) */}
-      <path d="M130,120 Q150,190 180,150" fill="#3e2723" />
-      <path d="M270,120 Q250,190 220,150" fill="#3e2723" />
-      <path d="M200,120 Q200,170 200,150" stroke="#3e2723" strokeWidth="10" strokeLinecap="round" />
-
-      {/* Sideburns */}
-      <path d="M95,180 L95,240 L110,210 Z" fill="#3e2723" />
-      <path d="M305,180 L305,240 L290,210 Z" fill="#3e2723" />
-    </g>
-
-    {/* --- HEADPHONES --- */}
-    <g transform="translate(0, 0)">
-      {/* Headband connecting the ears - Sits closer to hair */}
-      <path d="M85,205 C75,45 325,45 315,205" fill="none" stroke="#f5f5f5" strokeWidth="22" strokeLinecap="round" />
-      <path d="M85,205 C75,45 325,45 315,205" fill="none" stroke="white" strokeWidth="16" strokeLinecap="round" />
-
-      {/* Left Earcup */}
-      <rect x="70" y="185" width="45" height="75" rx="20" fill="url(#headphoneWhite)" transform="rotate(-5 70 185)" />
-      <rect x="105" y="190" width="12" height="65" rx="5" fill="#eeeeee" transform="rotate(-5 70 185)" /> {/* Cushion side */}
-
-      {/* Right Earcup */}
-      <rect x="285" y="185" width="45" height="75" rx="20" fill="url(#headphoneWhite)" transform="rotate(5 285 185)" />
-      <rect x="283" y="190" width="12" height="65" rx="5" fill="#eeeeee" transform="rotate(5 285 185)" /> {/* Cushion side */}
-
-      {/* Logo/Detail on headphone */}
-      <circle cx="90" cy="220" r="14" fill="#e0e0e0" opacity="0.5" />
-      <circle cx="310" cy="220" r="14" fill="#e0e0e0" opacity="0.5" />
-    </g>
-  </svg>
-);
+      {/* Tiny floating corner spark accent on badge rim */}
+      <circle cx="268" cy="66" r="7" fill="#fd44b0" stroke="#09070d" strokeWidth="2.5" />
+      <circle cx="54" cy="248" r="6" fill="#38bdf8" stroke="#09070d" strokeWidth="2.5" />
+    </svg>
+  );
+};
 
 export default Hero2;
